@@ -4,24 +4,18 @@
 
 ;;; Minimal init.el
 
-;;; Contents:
-;;;
-;;;  - Basic settings
-;;;  - Discovery aids
-;;;  - Minibuffer/completion/searching settings
-;;;  - Interface enhancements/defaults
-;;;  - Tab-bar configuration
-;;;  - Theme
-;;;  - Optional extras
-;;;  - Built-in customization framework
-
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;; Initial phase
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-;;; Guardrail
-(when (< emacs-major-version 31)
-  (error "This Emacs config only works with Emacs 31 and newer; you have version %s" emacs-major-version))
+(require 'utils)
+
+;;; Load: minimal-emacs.d init
+
+(if (boundp 'minimal-emacs-user-directory)
+    (my-load-user-init
+     (expand-file-name "minimal-init-config.el" minimal-emacs-user-directory))
+  (error "Undefined: minimal-emacs-user-directory"))
 
 ;; Load the custom file if it exists.  Among other settings, this will
 ;; have the list `package-selected-packages', so we need to load that
@@ -34,12 +28,12 @@
   (load custom-file nil :nomessage))
 
 ;; update the `load-path' to include the modules path
-(let ((modules (expand-file-name "./modules/" user-emacs-directory)))
+(let ((modules (expand-file-name "./lisp/modules/" user-emacs-directory)))
   (when (file-directory-p modules)
     (message "adding modules to load-path: %s" modules)
     (add-to-list 'load-path modules)))
 
-(require 'personal-settings)
+;; (require 'personal-config)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;; Packages phase
@@ -55,9 +49,17 @@
 (unless (or (onghaik/is-guix-system)
 	    (executable-find "guix"))
   
+  ;; (my-module-load
+  ;;  '(base-packages
+  ;;    dev-packages
+  ;;    org-packages
+  ;;    toc-packages
+  ;;    denote-packages))
   (require 'base-packages)
   (require 'dev-packages)
   (require 'org-packages)
+  (require 'toc-packages)
+  (require 'denote-packages)
   ;; (require 'markdown-packages)
   ;; (require 'magit-packages)
   ;; (require 'navigation-packages)
@@ -65,12 +67,11 @@
   ;; (require 'flycheck-packages)
   ;; (require 'yasnippet-packages)
   ;; (require 'tex-packages)
-  (require 'toc-packages)
+
 
   ;; Install the packages listed in the `package-selected-packages'
   ;; list.
   (package-install-selected-packages :noconfirm))
-;; (package-install-selected-packages :noconfirm)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;; Configuration phase
@@ -78,23 +79,19 @@
 
 ;; Modules to configure Emacs.
 
-(require 'dired-config)
-;; (require 'comint-config)
-;; (require 'theme-config)
-;; (require 'project-config)
+;; (my-module-load
+;;  '(core-config
+;; base-config
+;;    dev-config
+;;    org-config
+;;    toc-config
+;;    denote-config))
+(require 'core-config)
 (require 'base-config)
 (require 'dev-config)
 (require 'org-config)
-;; (require 'magit-config)
-;; (require 'navigation-config)
-;; (require 'completion-config)
-;; (require 'vterm-config)
-;; (require 'flycheck-config)
-;; (require 'yasnippet-config)
-;; (require 'tex-config)
-;; (require 'lsp-config)
-;; (require 'treesit-config)
 (require 'toc-config)
+(require 'denote-config)
 
 ;; Profile emacs startup
 (defun onghaik/display-startup-time ()
@@ -104,11 +101,11 @@
 (add-hook 'emacs-startup-hook #'onghaik/display-startup-time)
 
 ;; Set default coding system (especially for Windows)
-(set-default-coding-systems 'utf-8)
+;; (set-default-coding-systems 'utf-8)
 
 ;; If Emacs has been idle for 15+ seconds, perform a GC run.
 ;; From https://akrl.sdf.org/#orgc15a10d
-(run-with-idle-timer 15 t #'garbage-collect)
+;; (run-with-idle-timer 15 t #'garbage-collect)
 
 (provide 'init)
 ;;; init.el ends here

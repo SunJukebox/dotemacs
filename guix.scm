@@ -22,6 +22,9 @@
   (or (git-predicate (current-source-directory))
       (const #t)))
 
+(define my-emacs-init.el
+  (local-file "init.el"))
+
 ;;; Dependencies.
 (define %tree-sitter-langs
   (list tree-sitter-c tree-sitter-cpp tree-sitter-elisp tree-sitter-python))
@@ -37,17 +40,6 @@
            ;; Configuration.
            ;; emacs-no-littering
            
-           ;; Guile & Guix hacking.
-           emacs-flycheck
-           emacs-flycheck-guile
-           emacs-geiser
-           emacs-geiser-guile
-           emacs-guix
-           emacs-macrostep
-           emacs-macrostep-geiser
-           ;; emacs-parinfer-rust-mode
-           emacs-paredit
-
            ;; Base
            emacs-avy
            emacs-embark
@@ -75,12 +67,30 @@
            emacs-auctex
            emacs-cdlatex
            emacs-aas
+	   
+           ;; Lisps and Schemes
+           emacs-flycheck
+           emacs-flycheck-guile
+           emacs-geiser
+           emacs-geiser-guile
+           emacs-guix
+           emacs-macrostep
+           emacs-macrostep-geiser
+           ;; emacs-parinfer-rust-mode
+           emacs-paredit
 
            ;; Snippets.
            emacs-yasnippet
 
            ;; Org-mode
            emacs-org-roam
+
+	   ;; Note-taking
+	   emacs-denote
+	   emacs-denote-journal
+	   emacs-denote-markdown
+	   emacs-denote-sequence
+	   emacs-denote-silo
 
            ;; Doc-toc
            emacs-pdf-tools
@@ -106,16 +116,41 @@
   (program-file "my-emacs"
                 (with-imported-modules '((guix build utils))
                                        #~(begin
-                                           (use-modules (guix build utils))
+                                           (use-modules (srfi srfi-26)
+                                                        (guix build utils))
+
+                                           (define (getenv/non-empty name)
+                                             (and=> (getenv name)
+                                                    (lambda (s)
+                                                      (and (not (string-null? s))
+                                                           s))))
+
+                                           (define %xdg-data-home
+                                             (or (getenv/non-empty "XDG_DATA_HOME")
+                                                 (and=> (getenv/non-empty "HOME")
+                                                        (cut in-vicinity <> ".local/share"))
+                                                 (error "neither XDG_DATA_HOME nor HOME is set in the environment")))
+
+                                           (define %init-dir
+                                             (in-vicinity %xdg-data-home "my-emacs"))
+                                           (define %init.el
+                                             (in-vicinity %init-dir "init.el"))
+
+                                           (unless (file-exists? %init-dir)
+                                             (mkdir-p %init-dir))
+
+                                           (when (file-exists? %init.el)
+                                             (unless (and (eq? (stat:type (lstat %init.el)) 'symlink)
+                                                          (string=? (readlink %init.el) #+my-emacs-init.el))
+                                               (delete-file %init.el)))
+
+                                           (unless (file-exists? %init.el)
+                                             (symlink #+my-emacs-init.el %init.el))
+
                                            (apply invoke
-                                                  "guix"
-                                                  "shell"
-                                                  "-p"
-                                                  #$my-emacs-profile
+                                                  "guix" "shell" "-p" #$my-emacs-profile
                                                   "--"
-                                                  "emacs"
-                                                  "--init-directory"
-                                                  "."
+                                                  "emacs" "-mm" "--init-directory" %init-dir
                                                   (cdr (command-line)))))))
 
 ;;; Package.
@@ -138,7 +173,7 @@
       #:install-plan
       #~'(("early-init.el" "early-init.el")
           ("init.el" "init.el")
-          ("modules/" "modules/")
+          ("lisp/" "lisp/")
           ("plugins/" "plugins/"))
       #:phases
       #~(modify-phases %standard-phases
@@ -149,8 +184,8 @@
                 (mkdir-p (dirname dest))
                 (copy-file #$my-emacs-script dest)
                 (make-desktop-entry-file (in-vicinity #$output
-                                          "share/applications/emacs-guix-starter.desktop")
-                 #:name "Emacs Guix Starter"
+                                          "share/applications/my-emacs-dev.desktop")
+                 #:name "My Emacs Config (Dev)"
                  #:generic-name
                  "Starter Emacs configuration to work with Guix"
                  #:comment "Edit text"

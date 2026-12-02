@@ -3,68 +3,67 @@
 ;;
 ;;; Code:
 
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-;;;
-;;;   Basic settings for quick startup and convenience
-;;;
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+(setq load-prefer-newer t)
 
-;; Startup speed and annoyance suppression
-;; Increase the amount of heap memory Emacs is allowed to use before GC.
-(defvar onghaik/gc-cons-threshold (* 32 1024 1024)
-  "Amount of memory used before GC is run.")
-(defvar onghaik/gc-cons-percentage 0.8
-  "Percent memory used before GC is run.")
-(defvar onghaik/message-log-max (* 16 1024)
-  "Maximum number of messages to keep in *Messages* buffer.")
-(setq-default gc-cons-threshold onghaik/gc-cons-threshold
-              gc-cons-percentage onghaik/gc-cons-percentage
-              message-log-max onghaik/message-log-max)
-(setq byte-compile-warnings '(not obsolete))
-(setq warning-suppress-log-types '((comp) (bytecomp)))
-(setq native-comp-async-report-warnings-errors 'silent)
+(setq minimal-emacs--backup-gc-cons-threshold gc-cons-threshold)
+(setq minimal-emacs--backup-gc-cons-percentage gc-cons-percentage)
+(setq gc-cons-threshold most-positive-fixnum)
+(setq gc-cons-percentage 1.0)
 
-;; Silence startup message
-(advice-add #'display-startup-echo-area-message :override #'ignore)
+;; Paths
+(setq my-user-directory user-emacs-directory)
+(setq my-var-directory
+      (expand-file-name "var/" my-user-directory))
+(setq my-lisp-directory
+      (expand-file-name "lisp/" my-user-directory))
+(setq my-modules-directory
+      (expand-file-name "modules/" my-lisp-directory))
 
-;; Setting *-resize-pixelwise to `t' lets frames/windows resize
-;; smoothly at sub-character increments
-(setq frame-resize-pixelwise t)
-; (setq window-resize-pixelwise t)
+(setq minimal-emacs-user-directory
+      (expand-file-name "init/" my-lisp-directory))
+(setq custom-theme-directory
+      (expand-file-name "themes/" my-user-directory))
 
-(when (fboundp 'tool-bar-mode) ; When in a GUI, disable tool bar;
-  (tool-bar-mode -1))          ; all these tools are in the menu-bar anyway
+;; early-init.el starts here
+(push my-lisp-directory load-path)
 
-;; These settings apply to *all* frames.
-(setq default-frame-alist '(
-                            ;; You can turn off scroll bars by uncommenting these lines:
-                            ;; (vertical-scroll-bars . nil)
-                            ;; (horizontal-scroll-bars . nil)
-                            (ns-appearance . dark)
-                            (ns-transparent-titlebar . t)
+(push my-modules-directory load-path)
 
-                            ;; Use this to turn off the OS window decoration
-                            ;; (undecorated-round . t)
-                            ;; (internal-border-width . 3)
-                            ))
+(setq package-user-dir (expand-file-name "elpa" my-var-directory))
+(setq custom-file (expand-file-name "custom.el" my-var-directory))
 
-;; These settings apply to the first frame created. The
-;; (back|fore)ground-color settings need to live here so that a
-;; theme's background color applies correctly to subsequent frames.
-(setq initial-frame-alist '((fullscreen . maximized)
-                            ;; Setting the face in here prevents flashes of
-                            ;; color as the theme gets activated
-                            (background-color . "#000000")
-                            (foreground-color . "#ffffff")))
+;; Reduce cluttering
+;;
+;; Emacs, by default, stores various configuration files, caches, backups,
+;; and other data in the ~/.emacs.d directory. Over time, this directory can
+;; become cluttered with numerous files, making it difficult to manage and
+;; maintain.
+;;
+;; A common solution to is installing the no-littering package; however,
+;; this package is not essential. An alternative lightweight approach is to
+;; change the default ~/.emacs.d directory to ~/.emacs.d/var/, which will
+;; contain all the files that Emacs typically stores in the base directory.
+(setq user-emacs-directory my-var-directory)
+(require 'utils)
 
-(load (expand-file-name "modules/os-detection"
-			user-emacs-directory))
+(setq minimal-emacs-package-initialize-and-refresh nil)
+(setq minimal-emacs-gc-cons-percentage 0.1)
+(setq minimal-emacs-gc-cons-threshold (* 40 1024 1024))
+(setq minimal-emacs-load-pre-early-init nil)
+(setq minimal-emacs-load-post-early-init nil)
+(setq minimal-emacs-load-pre-init nil)
+(setq minimal-emacs-load-post-init nil)
+(setq minimal-emacs-load-compiled-init-files t)
 
+(my-load-user-init (expand-file-name
+                    "minimal-early-init-config.el"
+                    minimal-emacs-user-directory))
+
+;; Set up package archives (configuring `package.el') if not Guix
+(require 'os-detection)
 (unless (or (onghaik/is-guix-system)
 	    (executable-find "guix"))
-  (load (expand-file-name "modules/package-config"
-			  user-emacs-directory)))
-
+  (require 'package-config))
 
 (provide 'early-init)
 ;;; early-init.el ends here

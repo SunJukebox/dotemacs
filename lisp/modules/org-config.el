@@ -127,14 +127,8 @@
   (setf (cdr (assoc 'file org-link-frame-setup)) 'find-file)
 
   ;; Make exporting quotes better
-  (setq org-export-with-smart-quotes t))
+  (setq org-export-with-smart-quotes t)
 
-
-;; Yes, you can have multiple use-package declarations. It's best if their
-;; configs don't overlap. Once you've reached Phase 2, I'd recommend merging the
-;; config from Phase 1. I've broken it up here for the sake of clarity.
-(use-package org
-  :config
   ;; Instead of just two states (TODO, DONE) we set up a few different states
   ;; that a task can be in. Run
   ;;     M-x describe-variable RET org-todo-keywords RET
@@ -180,7 +174,17 @@
 			  ("tectonic -X compile -Z shell-escape-cwd=%o --outfmt pdf --outdir %o %f")
 			  :image-converter
 			  ("convert -density %D -trim -antialias %f -quality 300 %O")))
-  (setq org-preview-latex-default-process 'tectonic))
+  (setq org-preview-latex-default-process 'tectonic)
+
+  ;; Use major-mode specific syntax highliting in source blocks while editing
+  (org-src-fontify-natively t)
+  ;; DO NOT put 2 leader spaces in source code.
+  ;; Prevents issues with white-space sensitive languages
+  (org-src-preserve-indentation t)
+  ;; Make TAB act as if it were issued natively in that language's major mode
+  (org-src-tab-acts-natively t)
+  ;; When C-c ' a code block, use same window as org file
+  (org-src-window-setup 'current-window))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
