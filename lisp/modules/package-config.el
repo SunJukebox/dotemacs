@@ -3,11 +3,22 @@
 ;;
 ;;; Code:
 
+(setq
+ ;; Defining these early guarantees that the behavior and macro expansion of
+ ;; use-package are configured before the first use-package form is evaluated in
+ ;; post-early-init.el, pre-init.el, init.el, or post-init.el.
+ use-package-expand-minimally t
+ use-package-minimum-reported-time (if init-file-debug 0 0.1)
+ use-package-verbose init-file-debug
+ ;; use-package-always-ensure (not noninteractive)
+ use-package-enable-imenu-support t)
+
 ;; Set up package archives (configuring `package.el')
 (require 'package)
 
 ;;; Setup Emacs Lisp Package Archives (ELPAs)
 ;; where to get packages to install
+
 (when (version< emacs-version "28")
   (add-to-list 'package-archives '("nongnu" . "https://elpa.nongnu.org/nongnu/")))
 (add-to-list 'package-archives '("stable" . "https://stable.melpa.org/packages/"))
@@ -92,7 +103,7 @@ Run this in the `before-init-hook'"
 
 ;;; Initialize package system
 ;; Refresh archives if necessary before init file runs.
-(add-hook 'before-init-hook #'onghaik/package-initialize)
+;; (add-hook 'before-init-hook #'onghaik/package-initialize)
 
 (provide 'package-config)
 ;;; package-config.el ends here

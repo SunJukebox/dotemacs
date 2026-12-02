@@ -10,8 +10,7 @@
 ;;; Code:
 
 (use-package yasnippet
-  :ensure nil
-  :defer t
+  :hook (((LaTeX-mode org-mode) . yas-minor-mode))
   ;; :bind (:map yas-minor-mode-map
   ;;        ;; If there was a menu for selecting snippets, provide an escape route
   ;;        ("<escape>" . #'yas-exit-snippet))
@@ -28,6 +27,49 @@
      yas-ido-prompt
      yas-dropdown-prompt)))
 
+(use-package yasnippet
+  :defer
+  :config
+  (use-package cdlatex
+    :hook ((cdlatex-tab . yas-expand)
+           (cdlatex-tab . cdlatex-in-yas-field))
+    :bind (:map yas-keymap
+                ("TAB" . yas-next-field-or-cdlatex)
+                ([tab] . yas-next-field-or-cdlatex))
+    :config
+    ;; Allow cdlatex tab to work inside Yas fields
+    (defun cdlatex-in-yas-field ()
+      ;; Check if we're at the end of the Yas field
+      (when-let* ((_ (overlayp yas--active-field-overlay))
+                  (end (overlay-end yas--active-field-overlay)))
+        (if (>= (point) end)
+            ;; Call yas-next-field if cdlatex can't expand here
+            (let ((s (thing-at-point 'sexp)))
+              (unless (and s (assoc (substring-no-properties s)
+                                    cdlatex-command-alist-comb))
+                (yas-next-field-or-maybe-expand)
+                t))
+          ;; otherwise expand and jump to the correct location
+          (let (cdlatex-tab-hook minp)
+            (setq minp
+                  (min (save-excursion (cdlatex-tab)
+                                       (point))
+                       (overlay-end yas--active-field-overlay)))
+            (goto-char minp) t))))
+
+    ;; (add-hook 'cdlatex-tab-hook #'yas-expand)
+    ;; (add-hook 'cdlatex-tab-hook #'cdlatex-in-yas-field)
+    ;; (define-key yas-keymap (kbd "TAB")
+    ;; (define-key yas-keymap [tab] 'yas-next-field-or-cdlatex)
+    (defun yas-next-field-or-cdlatex nil
+      (interactive)
+      "Jump to the next Yas field correctly with cdlatex active."
+      (if
+          (or (bound-and-true-p cdlatex-mode)
+              (bound-and-true-p org-cdlatex-mode))
+          (cdlatex-tab)
+        (yas-next-field-or-maybe-expand)))))
+
 ;;; yasnippet-snippets provides a large amount of snippets for yasnippet to work with.
 ;;; There are an innumerable amount of snippets for many, many languages.
 ;;; This provides a good starting set of yasnippet snippets to use for most major modes.
@@ -37,7 +79,7 @@
 ;;   :ensure t
 ;;   :config (yasnippet-snippets-initialize))
 
-;; Automatic snippet settings
+;; Automatic snippet
 (use-package aas
   :hook ((LaTeX-mode . aas-activate-for-major-mode)
          (org-mode . aas-activate-for-major-mode))

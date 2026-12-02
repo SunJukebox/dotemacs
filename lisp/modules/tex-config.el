@@ -7,18 +7,13 @@
 ;; with BibLaTeX, I use Biber as the backend citation and
 ;; cross-referencing manager.
 ;;
-;;; Code:
-
 ;; https://karthinks.com/software/latex-input-for-impatient-scholars/#
 ;; https://speckhofer.github.io/posts/latex-auto-activating-snippets-in-emacs/
+;;
+;;; Code:
 
-;; This elisp code uses use-package, a macro to simplify configuration. It will
-;; install it if it's not available, so please edit the following code as
-;; appropriate before running it.
 
-;; Note that this file does not define any auto-expanding YaSnippets.
-
-(require 'tex-mode)
+(require 'tex)
 
 ;; (use-package auctex
 ;;   :init
@@ -52,7 +47,7 @@
 ;;   (TeX-process-asynchronous t)
 ;;   (TeX-check-TeX nil)
 ;;   (TeX-engine 'default))
-;;
+
 (use-package auctex
   :init
   ;; use AUCTeX for all TeX files
@@ -79,74 +74,36 @@
 
   ;; Tectonic
   (TeX-engine-alist '((default
-                          "Tectonic"
-                          "tectonic -X compile -f plain %T"
-                          "tectonic -X watch"
-                          nil)))
+                       "Tectonic"
+                       "tectonic -X compile -f plain %T"
+                       "tectonic -X compile -f latex -Z search-path=$HOME/texmf/tex/latex -Z search-path=$HOME/texmf/bibtex/bst %T"
+                       nil)))
   (LaTeX-command-style '(("" "%(latex)")))
   (TeX-process-asynchronous t)
   (TeX-check-TeX nil)
-  (TeX-engine 'default))
+  (TeX-engine 'default)
 
-(with-eval-after-load "latex"
-  (let ((tex-list (assoc "TeX" TeX-command-list))
-		(latex-list (assoc "LaTeX" TeX-command-list)))
-	(setf (cadr tex-list) "%(tex)"
-          (cadr latex-list) "%l")))
+  :config
+  (add-to-list 'TeX-command-list
+	       '("Tectonic"
+		 "%(latex)"
+		 TeX-run-TeX
+		 nil
+		 t
+		 :help "Compile with Tectonic")))
 
 ;; CDLatex settings
 (use-package cdlatex
   ;; :ensure t
+  :after latex
   :hook (LaTeX-mode . turn-on-cdlatex)
   :bind (:map cdlatex-mode-map
               ("<tab>" . cdlatex-tab))
-  :config
-  (with-eval-after-load 'latex
-    (define-key LaTeX-mode-map "'" nil))
-  (define-key cdlatex-mode-map "'" nil)
   :custom
-  (cdlatex-math-modify-prefix ?\#)
   (cdlatex-math-symbol-prefix ?\;)
+  (cdlatex-math-modify-prefix ?\#)
   (cdlatex-sub-super-scripts-outside-math-mode nil))
 
-;; CDLatex integration with YaSnippet: Allow cdlatex tab to work inside Yas
-;; fields
-(use-package cdlatex
-  :hook ((cdlatex-tab . yas-expand)
-         (cdlatex-tab . cdlatex-in-yas-field))
-  :config
-  (use-package yasnippet
-    :bind (:map yas-keymap
-           ("<tab>" . yas-next-field-or-cdlatex)
-           ("TAB" . yas-next-field-or-cdlatex))
-    :config
-    (defun cdlatex-in-yas-field ()
-      ;; Check if we're at the end of the Yas field
-      (when-let* ((_ (overlayp yas--active-field-overlay))
-                  (end (overlay-end yas--active-field-overlay)))
-        (if (>= (point) end)
-            ;; Call yas-next-field if cdlatex can't expand here
-            (let ((s (thing-at-point 'sexp)))
-              (unless (and s (assoc (substring-no-properties s)
-                                    cdlatex-command-alist-comb))
-                (yas-next-field-or-maybe-expand)
-                t))
-          ;; otherwise expand and jump to the correct location
-          (let (cdlatex-tab-hook minp)
-            (setq minp
-                  (min (save-excursion (cdlatex-tab)
-                                       (point))
-                       (overlay-end yas--active-field-overlay)))
-            (goto-char minp) t))))
-
-    (defun yas-next-field-or-cdlatex nil
-      (interactive)
-      "Jump to the next Yas field correctly with cdlatex active."
-      (if
-          (or (bound-and-true-p cdlatex-mode)
-              (bound-and-true-p org-cdlatex-mode))
-          (cdlatex-tab)
-        (yas-next-field-or-maybe-expand)))))
 
 ;; Make cdlatex play nice inside org tables
 (use-package lazytab
@@ -176,10 +133,6 @@
                   nil t nil)))
     (push cmd cdlatex-command-alist))
   (cdlatex-reset-mode))
-
-;; (use-package auctex-latexmk
-;;   :defer t
-;;   :after auctex)
 
 (provide 'tex-config)
 ;;; tex-config.el ends here

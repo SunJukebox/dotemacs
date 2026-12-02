@@ -132,14 +132,40 @@
   (eglot-extend-to-xref t)              ; activate Eglot in referenced non-project files
 
   :config
+  (setq eglot-report-progress init-file-debug ; Prevent minibuffer spam
+        eglot-autoshutdown t ; Shut down after killing last managed buffer
+
+        ;; A setting of 0 means Eglot will not block the UI at all, allowing Emacs
+        ;; to remain fully responsive, although LSP features will only become
+        ;; available once the connection is established in the background.
+        eglot-sync-connect 0
+
+        ;; Activate Eglot in cross-referenced non-project files
+        eglot-extend-to-xref t
+
+        ;; Disable margin indicators to prevent line-height shifts caused by emoji
+        ;; font rendering issues. This disables both `left-fringe' and `margin'
+        ;; indicators.
+        eglot-code-action-indications '(eldoc-hint))
+
+  ;; Eglot optimization
+  (if init-file-debug
+      (setq eglot-events-buffer-config '(:size 2000000 :format full))
+    ;; This reduces log clutter to improves performance.
+    (with-no-warnings
+      (setq eglot-events-buffer-size 0))  ; Deprecated
+    (setq jsonrpc-event-hook nil
+          ;; Reduce memory usage and avoid cluttering *EGLOT events* buffer
+          eglot-events-buffer-config '(:size 0 :format short)))
+
   ;; Avoid changing line heights if your font is wonky. See
   ;; https://github.com/joaotavora/eglot/discussions/1492
-  (setopt eglot-code-action-indicator "h")
+  ;; (setopt eglot-code-action-indicator "h")
 
-  (fset #'jsonrpc--log-event #'ignore)  ; massive perf boost---don't log every event
+  ;; (fset #'jsonrpc--log-event #'ignore)  ; massive perf boost---don't log every event
   ;; Sometimes you need to tell Eglot where to find the language server
-  ; (add-to-list 'eglot-server-programs
-  ;              '(haskell-mode . ("haskell-language-server-wrapper" "--lsp")))
+                                        ; (add-to-list 'eglot-server-programs
+                                        ;              '(haskell-mode . ("haskell-language-server-wrapper" "--lsp")))
 
   ;; You can set various options for each language server. For
   ;; example, you can raise the number of completions surfaced by a
@@ -151,7 +177,7 @@
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
-;;;   Yasnippet
+;;;   Snippets
 ;;;
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 

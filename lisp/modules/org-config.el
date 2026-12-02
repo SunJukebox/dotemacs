@@ -116,6 +116,7 @@
 
   :bind (:map global-map
               ("C-c a" . 'org-agenda)
+	      ("C-c c" . 'org-capture)
               ("C-c l s" . org-store-link)          ; Mnemonic: link → store
               ("C-c l i" . org-insert-link-global)) ; Mnemonic: link → insert
   :config
@@ -127,13 +128,7 @@
 
   ;; Make exporting quotes better
   (setq org-export-with-smart-quotes t))
-  
 
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-;;;
-;;;   Phase 2: todos, agenda generation, and task tracking
-;;;
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;; Yes, you can have multiple use-package declarations. It's best if their
 ;; configs don't overlap. Once you've reached Phase 2, I'd recommend merging the
@@ -176,19 +171,16 @@
 
   (add-to-list 'org-preview-latex-process-alist
                '(tectonic :programs ("tectonic" "convert") 
-                 :description "pdf > png"
-                 :message "you need install the programs: tectonic and imagemagick."
-                 :image-input-type "pdf" 
-                 :image-output-type "png"
-                 :image-size-adjust (1.0 . 1.0) 
-                 :latex-compiler
-                 ("tectonic -Z shell-escape-cwd=%o --outfmt pdf --outdir %o %f")
-                 :image-converter
-                 ("convert -density %D -trim -antialias %f -quality 300 %O")))
-  (setq org-preview-latex-default-process 'tectonic)
-  (add-to-list 'org-latex-packages-alist '(("" "mathtools" t ("pdflatex")))))
-
-
+			  :description "pdf > png"
+			  :message "you need install the programs: tectonic and imagemagick."
+			  :image-input-type "pdf" 
+			  :image-output-type "png"
+			  :image-size-adjust (1.0 . 1.0) 
+			  :latex-compiler
+			  ("tectonic -X compile -Z shell-escape-cwd=%o --outfmt pdf --outdir %o %f")
+			  :image-converter
+			  ("convert -density %D -trim -antialias %f -quality 300 %O")))
+  (setq org-preview-latex-default-process 'tectonic))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -197,7 +189,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (use-package org-roam
-  :defer t
   :after cl-lib
   :bind (("C-c n l" . org-roam-buffer-toggle)
          ("C-c n f" . org-roam-node-find)
@@ -241,6 +232,28 @@ If provided, the PROMPT string is used as a custom prompt in the minibuffer."
        (org-roam-node-from-id selected-node-id))))
 
   (org-roam-db-autosync-mode)
+  
+  (setq org-roam-capture-templates
+        '(("d" "Default note" plain "%?"
+           :if-new
+           (file+head
+            "%<%Y%m%d%H%M%S>-${slug}.org"
+            "#+TITLE: ${title}\n#+DATE: %U\n")
+           :unnarrowed t)
+          ("m" "Mathematical note" plain "%?"
+           :if-new
+           (file+head
+            "math/%<%Y%m%d%H%M%S>-${slug}.org"
+            "#+TITLE: ${title}\n#+LATEX_HEADER: \\usepackage{my-report}\n#+OPTIONS: toc:nil\n")
+           :unnarrowed t)
+          ("t" "Theorem" plain
+           "#+begin_theorem\n%?\n#+end_theorem\n\n#+begin_proof\n\n#+end_proof"
+           :if-new
+           (file+head
+            "math/%<%Y%m%d%H%M%S>-${slug}.org"
+            "#+TITLE: ${title}\n#+LATEX_HEADER: \\usepackage{my-report}\n")
+           :unnarrowed t)))
+
   (org-roam-setup)
   (setq-local completion-ignore-case t)
 
@@ -249,68 +262,81 @@ If provided, the PROMPT string is used as a custom prompt in the minibuffer."
 
 ;; Enable CDLatex in Org Mode
 (use-package org
-  :hook (org-mode . turn-on-org-cdlatex)
+  :bind (:map org-cdlatex-mode-map
+	      ("`" . nil)
+	      ("'" . nil)
+	      (";" . cdlatex-math-symbol)
+	      ("#" . org-cdlatex-math-modify))
+  :hook (org-mode . my/org-cdlatex-mode)
   :config
-  ;; customize cdlatex keybindings in org
-  (define-key org-cdlatex-mode-map (kbd "'") nil)
-  (define-key org-cdlatex-mode-map (kbd "'") nil)
-  (define-key org-cdlatex-mode-map (kbd "#") #'org-cdlatex-math-modify)
-  (define-key org-cdlatex-mode-map (kbd ";") #'cdlatex-math-symbol)
+  ;; (defun my/org-inside-latex-p ()
+  ;;   "Check whether point is inside an Org LaTeX fragment or environment."
+  ;;   (or (and (fboundp 'org-inside-LaTeX-fragment-p)
+  ;;            (org-inside-LaTeX-fragment-p
+  ;;             (and (fboundp 'org-element-type)
+  ;;                  (let ((elem (org-element-context)))
+  ;;                    (memq (car elem) '(latex-fragment latex-environment))))))))
 
-  (defun my/org-inside-latex-p ()
-    "Check whether point is inside an Org LaTeX fragment or environment."
-    (or (and (fboundp 'org-inside-LaTeX-fragment-p)
-             (org-inside-LaTeX-fragment-p
-              (and (fboundp 'org-element-type)
-                   (let ((elem (org-element-context)))
-                     (memq (car elem) '(latex-fragment latex-environment))))))))
+  ;; ;; Handle TAB precedence specifically inside Org buffers
+  ;; (defun my/org-tab-conditional ()
+  ;;   "Handle TAB precedence: Yasnippet active field -> CDLatex -> default Org cycle."
+  ;;   (cond
+  ;;    ;; active snippet field: let yasnippet jump/expand
+  ;;    ((and (bound-and-true-p yas-minor-mode)
+  ;;          (fboundp 'yas-active-snippets)
+  ;;          (yas-active-snippets))
+  ;;     (yas-next-field-or-maybe-expand)
+  ;;     t)
+  ;;    ;; inside LaTeX fragment: let cdlatex handle it
+  ;;    ((and (bound-and-true-p org-cdlatex-mode)
+  ;;          (fboundp 'org-inside-LaTeX-fragment-p)
+  ;;          (org-inside-LaTeX-fragment-p))
+  ;;     (cdlatex-tab)
+  ;;     t)
+  ;;    ;; fallback: let Org do its default tab action (cycle/table)
+  ;;    (t nil)))
 
-  ;; Handle TAB precedence specifically inside Org buffers
-  (defun my/org-tab-conditional ()
-    "Handle TAB precedence: Yasnippet active field -> CDLatex -> default Org cycle."
-    (cond
-     ;; active snippet field: let yasnippet jump/expand
-     ((and (bound-and-true-p yas-minor-mode)
-           (fboundp 'yas-active-snippets)
-           (yas-active-snippets))
-      (yas-next-field-or-maybe-expand)
-      t)
-     ;; inside LaTeX fragment: let cdlatex handle it
-     ((and (bound-and-true-p org-cdlatex-mode)
-           (fboundp 'org-inside-LaTeX-fragment-p)
-           (org-inside-LaTeX-fragment-p))
-      (cdlatex-tab)
-      t)
-     ;; fallback: let Org do its default tab action (cycle/table)
-     (t nil)))
+  ;; (add-hook 'org-tab-first-hook #'my/org-tab-conditional)
 
-  (add-hook 'org-tab-first-hook #'my/org-tab-conditional))
+  (defun my/org-cdlatex-mode (&optional arg)
+    (when (fboundp 'texmathp)
+      (org-cdlatex-mode (or arg 1))
+      ;;(define-key org-cdlatex-mode-map (kbd "$") 'cdlatex-dollar)
+      (advice-remove 'texmathp #'org--math-p))))
 
 ;; shortcut for inserting mathematical blocks
 (use-package org
   :config
-  (defvar my/org-math-block-types
-   '("definition"
-     "theorem"
-     "lemma"
-     "proposition"
-     "corollary"
-     "proof"
-     "mathexample"
-     "remark"
-     "exercise")
-   "Types of mathematical blocks used in Org notes.")
-  (defun my/org-insert-math-block (type)
-   "Insert a mathematical block of TYPE."
-   (interactive
-    (list (completing-read "Block type: "
-                           my/org-math-block-types
-                           nil t)))
-   (let ((start (point)))
-     (insert (format "#+begin_%s\n\n#+end_%s"
-                     type type))
-     (goto-char start)
-     (forward-line 1))))
+  (let* ((androma-org-blocks
+          '(;; Mathematical statements
+            ("th" . "theorem")
+            ("lm" . "lemma")
+            ("pr" . "proposition")
+            ("co" . "corollary")
+            ;; Definitions & assumptions
+            ("df" . "definition")
+            ("as" . "assumption")
+            ;; Proofs & exposition
+            ("pf" . "proof")
+            ("ex" . "example")
+            ("mo" . "motivation")
+            ("xp" . "explanation")
+            ;; Problems, solutions, remarks, claims
+            ("pb" . "problem")
+            ("so" . "solution")
+            ("rm" . "remark")
+            ("cl" . "claim")
+            ;; Proof structure
+            ("pp" . "proofplan")
+            ("st" . "step")
+            ("gd" . "guided")
+            ;; Notices
+            ("wa" . "warning")
+            ("im" . "important")
+            ("nt" . "note")
+            ("hn" . "hint"))))
+    (dolist (entry androma-org-blocks)
+      (add-to-list 'org-structure-template-alist entry))))
  
 (provide 'org-config)
 ;;; org-config.el ends here
