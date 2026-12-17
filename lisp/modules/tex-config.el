@@ -107,7 +107,6 @@
 
 ;; Make cdlatex play nice inside org tables
 (use-package lazytab
-  :load-path "plugins/"
   :bind (:map orgtbl-mode-map
               ("<tab>" . lazytab-org-table-next-field-maybe)
               ("TAB" . lazytab-org-table-next-field-maybe))

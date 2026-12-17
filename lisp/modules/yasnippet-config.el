@@ -82,40 +82,46 @@
 ;; Automatic snippet
 (use-package aas
   :hook ((LaTeX-mode . aas-activate-for-major-mode)
-         (org-mode . aas-activate-for-major-mode))
-  :config
-  (aas-set-snippets 'text-mode
-                    ;; expand unconditionally
-                    "mk" (lambda () (interactive)
-                           (yas-expand-snippet "\\\\($1\\\\)$0"))
-                    "dm" (lambda () (interactive)
-                           (yas-expand-snippet "\\\\[\n\t$1\n\\\\]$0"))
-                    ;; (yas-expand-snippet "\\begin{equation*}\n  $0\n\\end{equation*}"))
-                    ;; alternative snippet:
-                    ;; "alig" (lambda () (interactive)
-                    ;;   (yas-expand-snippet "\\begin{align*}\n  $0\n\\end{align*}"))
-                    ;; "eqn" (lambda () (interactive)
-                    ;;   (yas-expand-snippet "\\begin{equation}\n  $0\n\\end{equation}"))
-                    ;; "cite" (lambda () (interactive)
-                    ;;   (yas-expand-snippet "\\cite{$0}"))
-                    ;; "cref" (lambda () (interactive)
-                    ;;   (yas-expand-snippet "\\Cref{$0}"))
-                    ;; "eqref" (lambda () (interactive)
-                    ;;   (yas-expand-snippet "~\\eqref{$0}"))
-                    ;; "latex"  "\\LaTeX"
-                    "TEMPLATE" (lambda () (interactive)
-                                 (yas-expand-snippet "\\documentclass[12pt,a4paper]{article}\n\n\\usepackage{~/.local/share/tex/onghaik}\n\n\begin{document}\n\n$0\n\n\\end{document}"))))
+         (org-mode . aas-activate-for-major-mode)))
+;; (use-package aas
+;;   :hook ((LaTeX-mode . aas-activate-for-major-mode)
+;;          (org-mode . aas-activate-for-major-mode))
+;;   :config
+;;   (aas-set-snippets 'text-mode
+;;                     ;; expand unconditionally
+;;                     "mk" (lambda () (interactive)
+;;                            (yas-expand-snippet "\\\\($1\\\\)$0"))
+;;                     "dm" (lambda () (interactive)
+;;                            (yas-expand-snippet "\\\\[\n\t$1\n\\\\]$0"))
+;;                     ;; (yas-expand-snippet "\\begin{equation*}\n  $0\n\\end{equation*}"))
+;;                     ;; alternative snippet:
+;;                     ;; "alig" (lambda () (interactive)
+;;                     ;;   (yas-expand-snippet "\\begin{align*}\n  $0\n\\end{align*}"))
+;;                     ;; "eqn" (lambda () (interactive)
+;;                     ;;   (yas-expand-snippet "\\begin{equation}\n  $0\n\\end{equation}"))
+;;                     ;; "cite" (lambda () (interactive)
+;;                     ;;   (yas-expand-snippet "\\cite{$0}"))
+;;                     ;; "cref" (lambda () (interactive)
+;;                     ;;   (yas-expand-snippet "\\Cref{$0}"))
+;;                     ;; "eqref" (lambda () (interactive)
+;;                     ;;   (yas-expand-snippet "~\\eqref{$0}"))
+;;                     ;; "latex"  "\\LaTeX"
+;;                     "TEMPLATE" (lambda () (interactive)
+;;                                  (yas-expand-snippet "\\documentclass[12pt,a4paper]{article}\n\n\\usepackage{~/.local/share/tex/onghaik}\n\n\begin{document}\n\n$0\n\n\\end{document}"))))
 
 (use-package laas
-  :load-path "plugins/"
   :hook ((LaTeX-mode . laas-mode)
          (org-mode . laas-mode))
   :config
   (aas-set-snippets 'laas-mode
     :cond #'texmathp ; expand only while in math. You can add some snippets here.
     "+dint" (lambda () (interactive)
-             (yas-expand-snippet "\\int_{$1}^{$2} $0"))))
-
+              (yas-expand-snippet "\\int_{$1}^{$2} $0"))
+    :cond (lambda () (not (texmathp))) ; expand only outside of math mode
+    "mk" (lambda () (interactive)
+           (yas-expand-snippet "\\\\($1\\\\)$0"))
+    "dm" (lambda () (interactive)
+           (yas-expand-snippet "\\\\[\n\t$1\n\\\\]$0"))))
 
 (provide 'yasnippet-config)
 ;;; yasnippet-config.el ends here

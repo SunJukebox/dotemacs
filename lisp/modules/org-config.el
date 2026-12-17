@@ -176,15 +176,53 @@
 			  ("convert -density %D -trim -antialias %f -quality 300 %O")))
   (setq org-preview-latex-default-process 'tectonic)
 
-  ;; Use major-mode specific syntax highliting in source blocks while editing
-  (org-src-fontify-natively t)
-  ;; DO NOT put 2 leader spaces in source code.
-  ;; Prevents issues with white-space sensitive languages
-  (org-src-preserve-indentation t)
-  ;; Make TAB act as if it were issued natively in that language's major mode
-  (org-src-tab-acts-natively t)
-  ;; When C-c ' a code block, use same window as org file
-  (org-src-window-setup 'current-window))
+  (setq
+   ;; Use major-mode specific syntax highliting in source blocks while editing
+   org-src-fontify-natively t
+
+   ;; DO NOT put 2 leader spaces in source code. Prevents issues with
+   ;; white-space sensitive languages
+   org-src-preserve-indentation t
+   
+   ;; Make TAB act as if it were issued natively in that language's major mode
+   org-src-tab-acts-natively t
+   
+   ;; When C-c ' a code block, use same window as org file
+   org-src-window-setup 'current-window
+
+   org-highlight-latex-and-related '(latex))
+
+  ;; Shortcut for inserting mathematical blocks
+  (let* ((androma-org-blocks
+          '(;; Mathematical statements
+            ("th" . "theorem")
+            ("lm" . "lemma")
+            ("pr" . "proposition")
+            ("co" . "corollary")
+            ;; Definitions & assumptions
+            ("df" . "definition")
+            ("as" . "assumption")
+            ;; Proofs & exposition
+            ("pf" . "proof")
+            ("ex" . "example")
+            ("mo" . "motivation")
+            ("xp" . "explanation")
+            ;; Problems, solutions, remarks, claims
+            ("pb" . "problem")
+            ("so" . "solution")
+            ("rm" . "remark")
+            ("cl" . "claim")
+            ;; Proof structure
+            ("pp" . "proofplan")
+            ("st" . "step")
+            ("gd" . "guided")
+            ;; Notices
+            ("wa" . "warning")
+            ("im" . "important")
+            ("nt" . "note")
+            ("hn" . "hint"))))
+    (dolist (entry androma-org-blocks)
+      (add-to-list 'org-structure-template-alist entry))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
@@ -271,7 +309,7 @@ If provided, the PROMPT string is used as a custom prompt in the minibuffer."
 	      ("'" . nil)
 	      (";" . cdlatex-math-symbol)
 	      ("#" . org-cdlatex-math-modify))
-  :hook (org-mode . my/org-cdlatex-mode)
+  :hook (org-mode . turn-on-org-cdlatex)
   :config
   ;; (defun my/org-inside-latex-p ()
   ;;   "Check whether point is inside an Org LaTeX fragment or environment."
@@ -301,46 +339,13 @@ If provided, the PROMPT string is used as a custom prompt in the minibuffer."
   ;;    (t nil)))
 
   ;; (add-hook 'org-tab-first-hook #'my/org-tab-conditional)
-
-  (defun my/org-cdlatex-mode (&optional arg)
-    (when (fboundp 'texmathp)
-      (org-cdlatex-mode (or arg 1))
-      ;;(define-key org-cdlatex-mode-map (kbd "$") 'cdlatex-dollar)
-      (advice-remove 'texmathp #'org--math-p))))
-
-;; shortcut for inserting mathematical blocks
-(use-package org
-  :config
-  (let* ((androma-org-blocks
-          '(;; Mathematical statements
-            ("th" . "theorem")
-            ("lm" . "lemma")
-            ("pr" . "proposition")
-            ("co" . "corollary")
-            ;; Definitions & assumptions
-            ("df" . "definition")
-            ("as" . "assumption")
-            ;; Proofs & exposition
-            ("pf" . "proof")
-            ("ex" . "example")
-            ("mo" . "motivation")
-            ("xp" . "explanation")
-            ;; Problems, solutions, remarks, claims
-            ("pb" . "problem")
-            ("so" . "solution")
-            ("rm" . "remark")
-            ("cl" . "claim")
-            ;; Proof structure
-            ("pp" . "proofplan")
-            ("st" . "step")
-            ("gd" . "guided")
-            ;; Notices
-            ("wa" . "warning")
-            ("im" . "important")
-            ("nt" . "note")
-            ("hn" . "hint"))))
-    (dolist (entry androma-org-blocks)
-      (add-to-list 'org-structure-template-alist entry))))
+  
+  ;; (defun my/org-cdlatex-mode (&optional arg)
+  ;;   (when (fboundp 'texmathp)
+  ;;     (org-cdlatex-mode (or arg 1))
+  ;;     ;;(define-key org-cdlatex-mode-map (kbd "$") 'cdlatex-dollar)
+  ;;     (advice-remove 'texmathp #'org--math-p)))
+  )
  
 (provide 'org-config)
 ;;; org-config.el ends here

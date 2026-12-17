@@ -18,6 +18,8 @@
       (expand-file-name "lisp/" my-user-directory))
 (setq my-modules-directory
       (expand-file-name "modules/" my-lisp-directory))
+(setq my-plugins-directory
+      (expand-file-name "plugins/" my-user-directory))
 
 (setq minimal-emacs-user-directory
       (expand-file-name "init/" my-lisp-directory))
@@ -26,8 +28,8 @@
 
 ;; early-init.el starts here
 (push my-lisp-directory load-path)
-
 (push my-modules-directory load-path)
+(push my-plugins-directory load-path)
 
 (setq package-user-dir (expand-file-name "elpa" my-var-directory))
 (setq custom-file (expand-file-name "custom.el" my-var-directory))
@@ -55,9 +57,9 @@
 (setq minimal-emacs-load-post-init nil)
 (setq minimal-emacs-load-compiled-init-files t)
 
-(my-load-user-init (expand-file-name
-                    "minimal-early-init-config.el"
-                    minimal-emacs-user-directory))
+(load-file (expand-file-name
+            "minimal-early-init-config.el"
+            minimal-emacs-user-directory))
 
 ;; Set up package archives (configuring `package.el') if not Guix
 (require 'os-detection)

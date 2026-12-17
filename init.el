@@ -44,8 +44,9 @@
 ;; needed if you do not need to install packages for a
 ;; module.
 
-;; Add package definitions for completion packages
-;; to `package-selected-packages'.
+;; Add package definitions for completion packages to
+;; `package-selected-packages' if Guix not installed.
+(require 'os-detection)
 (unless (or (onghaik/is-guix-system)
 	    (executable-find "guix"))
   

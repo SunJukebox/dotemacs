@@ -95,8 +95,10 @@
            ;; Doc-toc
            emacs-pdf-tools
            emacs-djvu
-           emacs-doc-toc) %tree-sitter-langs %lang-servers
-          `(,imagemagick)))
+           emacs-doc-toc
+
+	   ;; Dependencies
+	   imagemagick) %tree-sitter-langs %lang-servers))
 
 ;;; Profile.
 ;;;

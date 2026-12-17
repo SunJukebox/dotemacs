@@ -32,9 +32,9 @@
 (use-package avy
   :bind (("C-c j" . avy-goto-line)
          ("s-j"   . avy-goto-char-timer)
-	 :map isearch-mode-map
-	 ("s-j" . avy-isearch)		; Jump to highlighted isearch candidate
-	 ))
+	     :map isearch-mode-map
+	     ("s-j" . avy-isearch)		; Jump to highlighted isearch candidate
+	     ))
 
 (use-package meow
   :custom

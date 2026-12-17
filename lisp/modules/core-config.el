@@ -8,8 +8,6 @@
 ;; (require 'default-settings)
 (require 'dired-config)
 
-;; (require 'lightemacs)
-
 ;; (lightemacs-module-load
 ;;  '(le-theme
 
